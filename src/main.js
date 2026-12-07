@@ -4,7 +4,6 @@ import { t, A, numLocale, initUi, onUiChange, setSiteTitle, celebrate, ICON } fr
 import { runCounts } from './counters.js';
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Only plain http(s) links/images are ever put into href/src (blocks javascript:, data: …)
 const safeUrl = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const fmt = n => n == null ? '—' : Number(n).toLocaleString(numLocale());
 const unit = p => p === 'youtube' ? t('views') : t('plays'), metric = p => p === 'youtube' ? 'views' : 'plays';
@@ -13,26 +12,25 @@ const PLAT = p => p === 'youtube' ? 'YouTube' : 'SoundCloud';
 async function all(mk) { let o = [], i = 0; for (;;) { const { data, error } = await mk().range(i, i + 999); if (error) throw error; o = o.concat(data); if (data.length < 1000) return o; i += 1000 } }
 function ask(msg) { return new Promise(r => { $('#dmsg').textContent = msg; const d = $('#dlg'); d.onclose = () => r(d.returnValue === 'yes'); d.showModal() }) }
 function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
-// CSV cells beginning with = + - @ can be executed as formulas by Excel/Sheets → neutralise them
 const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
 const delta = r => r.delta == null ? '—' : (r.delta >= 0 ? '+' : '') + fmt(r.delta) + (r.is_multi_day ? ` (${t('days_change', r.days_gap)})` : '');
 
 const cnt = (n, o = {}) => n == null ? '—' : `<span class="cnt" data-n="${Number(n)}"${o.sign ? ' data-sign=1' : ''}${o.ms?.length ? ` data-ms="${o.ms.join(',')}"` : ''}>${o.sign && n >= 0 ? '+' : ''}${fmt(n)}</span>`;
-const banner = (key, text) => `<div class="ms-banner" id="msb" data-key="${esc(key)}" role="status"><div class="ms-txt"><b>${t('congrats')}</b><br>${esc(text)}</div><button class="s" type="button">${t('replay')}</button></div>`;
+const banner = (key, text) => `<div class="ms-banner reveal" id="msb" data-key="${esc(key)}" role="status"><div class="ms-txt"><b>${t('congrats')}</b><br>${esc(text)}</div><button class="s" type="button">${t('replay')}</button></div>`;
 const thumb = it => safeUrl(it.artwork_url) ? `<img src="${esc(safeUrl(it.artwork_url))}" alt="" loading=lazy referrerpolicy="no-referrer">` : '<span class=ph></span>';
 
-function chart(series) { // series:[{name,pts:[[YYYY-MM-DD,value]]}]
+function chart(series) {
   const pts = series.flatMap(s => s.pts); if (pts.length < 2) return `<p class=mut>${t('chart_empty')}</p>`;
-  const W = Math.max(280, Math.min(760, (app.clientWidth || 340) - 36)), H = 220, L = 62, tm = d => Date.parse(d), ts = pts.map(p => tm(p[0])), t0 = Math.min(...ts), t1 = Math.max(...ts);
+  const W = Math.max(280, Math.min(760, (app.clientWidth || 340) - 36)), H = 210, L = 62, tm = d => Date.parse(d), ts = pts.map(p => tm(p[0])), t0 = Math.min(...ts), t1 = Math.max(...ts);
   const vs = pts.map(p => p[1]); let lo = Math.min(...vs), hi = Math.max(...vs); if (lo === hi) { lo -= 1; hi += 1 }
   const x = d => (L + (t1 === t0 ? 0 : (tm(d) - t0) / (t1 - t0)) * (W - L - 12)).toFixed(1), y = v => (H - 28 - (v - lo) / (hi - lo) * (H - 48)).toFixed(1);
-  const lines = series.map((s, i) => `<polyline fill="none" style="stroke:var(--c${i % 3 + 1})" stroke-width="2" stroke-linejoin="round" points="${s.pts.map(p => x(p[0]) + ',' + y(p[1])).join(' ')}"/>` + (s.pts.length <= 45 ? s.pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" style="fill:var(--c${i % 3 + 1})"><title>${esc(p[0])}: ${fmt(p[1])}</title></circle>`).join('') : '')).join('');
+  const lines = series.map((s, i) => `<polyline fill="none" style="stroke:var(--c${i % 3 + 1})" stroke-width="1.8" stroke-linejoin="round" points="${s.pts.map(p => x(p[0]) + ',' + y(p[1])).join(' ')}"/>` + (s.pts.length <= 45 ? s.pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="2.6" style="fill:var(--c${i % 3 + 1})"><title>${esc(p[0])}: ${fmt(p[1])}</title></circle>`).join('') : '')).join('');
   const ds = [...pts.map(p => p[0])].sort();
   return `<div class="sc chart"><svg viewBox="0 0 ${W} ${H}" role="img" style="width:100%;height:auto"><line x1="${L}" x2="${W - 8}" y1="${y(hi)}" y2="${y(hi)}"/><line x1="${L}" x2="${W - 8}" y1="${y(lo)}" y2="${y(lo)}"/>
   <text x="2" y="${+y(hi) + 4}">${fmt(hi)}</text><text x="2" y="${+y(lo) + 4}">${fmt(lo)}</text><text x="${L}" y="${H - 8}">${esc(ds[0])}</text><text x="${W - 12}" y="${H - 8}" text-anchor="end">${esc(ds[ds.length - 1])}</text>${lines}</svg></div>` +
     (series.length > 1 ? '<p class=mut>' + series.map((s, i) => `<span style="color:var(--c${i % 3 + 1})">●</span> ${esc(s.name)}`).join(' &nbsp; ') + '</p>' : '');
 }
-const itemRow = (it, r) => `<a class=item href="#/item/${esc(it.id)}">${thumb(it)}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist || '')}</span></div><div class=stub><b>${cnt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r ? delta(r) : t('no_data')}</span></div></a>`;
+const itemRow = (it, r) => `<a class="item reveal" href="#/item/${esc(it.id)}">${thumb(it)}<div><b>${esc(it.title)}</b><span class=mut>${esc(it.artist || '')}</span></div><div class=stub><b>${cnt(r?.metric_value)}</b> <span class=mut>${unit(it.platform)}</span><br><span class=mut>${r ? delta(r) : t('no_data')}</span></div></a>`;
 
 async function overview() {
   const { data: items, error: ie } = await sb.from('tracked_items').select('id,platform,title,artist,artwork_url').eq('is_active', true).is('archived_at', null); if (ie) throw ie;
@@ -44,44 +42,67 @@ async function overview() {
   const daily = m => { const o = {}; rows.filter(r => r.metric_type === m).forEach(r => { o[r.snapshot_date] = (o[r.snapshot_date] || 0) + Number(r.delta || 0) }); return Object.entries(o).sort((a, b) => a[0].localeCompare(b[0])) };
   const latestDate = [...rows].map(r => r.snapshot_date).sort().at(-1);
   const todayGrowth = m => { const n = daily(m).find(x => x[0] === latestDate)?.[1]; return n == null ? '—' : cnt(n, { sign: true }) };
-  // Top 3 per platform (views and plays can't be added together)
   const lastDate = p => rows.filter(r => byId[r.tracked_item_id]?.platform === p).map(r => r.snapshot_date).sort().at(-1);
   const hotTop = p => { const d = lastDate(p); return { d, list: rows.filter(r => r.snapshot_date === d && byId[r.tracked_item_id]?.platform === p && r.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 3) } };
   const hotHtml = p => {
     const { d, list } = hotTop(p); if (!list.length) return `<p class=mut>${t('hot_empty')}</p>`; const max = list[0].delta;
-    return `<p class=note style="margin:0 0 10px">${t('hot_note', esc(d))}</p>` + list.map((r, i) => { const it = byId[r.tracked_item_id];
-      return `<a class="item hot-row r${i + 1}" href="#/item/${esc(it.id)}"><span class=medal aria-hidden=true>${['I', 'II', 'III'][i]}</span>${thumb(it)}<div><b>${esc(it.title)}</b><br><span class=mut>${esc(it.artist || '')}</span><div class=bar><i style="--w:${Math.max(6, r.delta / max * 100).toFixed(1)}%"></i></div></div><div class=stub><b>${cnt(r.delta, { sign: true })}</b> <span class=mut>${unit(it.platform)}</span></div></a>` }).join('')
+    return `<p class=note style="margin:0 0 14px">${t('hot_note', esc(d))}</p>` + list.map((r, i) => { const it = byId[r.tracked_item_id];
+      return `<a class="item hot-row r${i + 1}" href="#/item/${esc(it.id)}"><span class=medal aria-hidden=true>0${i + 1}</span>${thumb(it)}<div><b>${esc(it.title)}</b><span class=mut>${esc(it.artist || '')}</span><div class=bar><i style="--w:${Math.max(6, r.delta / max * 100).toFixed(1)}%"></i></div></div><div class=stub><b>${cnt(r.delta, { sign: true })}</b> <span class=mut>${unit(it.platform)}</span></div></a>` }).join('')
   };
   const hotDef = hotTop('youtube').list.length ? 'youtube' : 'soundcloud';
-  const hotBlock = `<h3>${t('hot_title')}</h3><div class=hot-tabs>${['youtube', 'soundcloud'].map(p => `<button type=button class="hot-tab${p === hotDef ? '' : ' s'}" data-p=${p}>${PLAT(p)}</button>`).join('')}</div><div id=hot>${hotHtml(hotDef)}</div>`;
+  const hotBlock = `<div class="ed-sec-head reveal"><h3>${t('hot_title')}</h3><span class="ed-sec-num">01 / SPOTLIGHT</span></div>
+    <div class="hot-tabs reveal">${['youtube', 'soundcloud'].map(p => `<button type=button class="hot-tab${p === hotDef ? '' : ' s'}" data-p=${p}>${PLAT(p)}</button>`).join('')}</div>
+    <div id=hot class=reveal>${hotHtml(hotDef)}</div>`;
   const newest = (ms || []).find(m => m.reached_at && Date.now() - Date.parse(m.reached_at) <= 3 * 864e5);
   const msb = newest ? banner('ov-' + newest.id, t('ms_hit', newest.tracked_items?.title, newest.label)) : '';
   const series = m => ({ name: m === 'views' ? 'YouTube' : 'SoundCloud', pts: daily(m) });
   const tableRows = ['views', 'plays'].map(m => { const d = daily(m), v = d.at(-1); return `<tr><td><b>${m === 'views' ? 'YouTube' : 'SoundCloud'}</b></td><td>${esc(v?.[0] || '—')}</td><td class="${(v?.[1] || 0) >= 0 ? 'ok' : 'err'}"><b>${v ? (v[1] >= 0 ? '+' : '') + fmt(v[1]) : '—'}</b></td><td>${t('days_with_data', d.length)}</td></tr>` }).join('');
-  app.innerHTML = `<h2>${t('overview')}</h2>${stale ? `<div class="notice err">${t('stale')}</div>` : ''}${msb}
-  <div class=grid><div class=card><span class=mut>${t('latest_yt')}</span><div class=big>${todayGrowth('views')}</div><span class=mut>${esc(latestDate || '—')}</span></div><div class=card><span class=mut>${t('latest_sc')}</span><div class=big>${todayGrowth('plays')}</div><span class=mut>${esc(latestDate || '—')}</span></div></div>
+
+  app.innerHTML = `<h2><span>${t('overview')}</span><span class=mut>EDITION · ${esc(latestDate || 'ARCHIVE')}</span></h2>
+  ${stale ? `<div class="notice err">${t('stale')}</div>` : ''}${msb}
+  <section class="ed-metrics reveal" aria-label="Daily Highlights">
+    <div class="ed-metric">
+      <div class="ed-metric-top"><span class="ed-metric-tag">${t('latest_yt')}</span><span class="ed-metric-idx">FIG. 01</span></div>
+      <div class=big>${todayGrowth('views')}</div>
+      <span class="ed-metric-date">${esc(latestDate || '—')}</span>
+    </div>
+    <div class="ed-metric">
+      <div class="ed-metric-top"><span class="ed-metric-tag">${t('latest_sc')}</span><span class="ed-metric-idx">FIG. 02</span></div>
+      <div class=big>${todayGrowth('plays')}</div>
+      <span class="ed-metric-date">${esc(latestDate || '—')}</span>
+    </div>
+  </section>
   ${hotBlock}
-  <h3>${t('daily_table')}</h3><div class="card tbl"><div class=sc><table><thead><tr><th>${t('th_platform')}</th><th>${t('th_date')}</th><th>${t('th_gain')}</th><th>${t('th_hist')}</th></tr></thead><tbody>${tableRows}</tbody></table></div></div>
-  <h3>${t('daily_chart')}</h3><div class=card><b>${t('yt_gain')}</b>${chart([series('views')])}</div><br><div class=card><b>${t('sc_gain')}</b>${chart([series('plays')])}</div>
-  <h3>${t('latest_ms')}</h3>${(ms || []).map(m => `<p class=msrow><b>${esc(m.label)}</b> ${m.tracked_items ? '— ' + esc(m.tracked_items.title) : ''} <span class=mut>${new Date(m.reached_at).toLocaleDateString(numLocale())}</span></p>`).join('') || `<p class=mut>${t('no_ms')}</p>`}`;
+  <div class="ed-sec-head reveal"><h3>${t('daily_table')}</h3><span class="ed-sec-num">02 / LEDGER</span></div>
+  <div class="tbl reveal"><div class=sc><table><thead><tr><th>${t('th_platform')}</th><th>${t('th_date')}</th><th>${t('th_gain')}</th><th>${t('th_hist')}</th></tr></thead><tbody>${tableRows}</tbody></table></div></div>
+  <div class="ed-sec-head reveal"><h3>${t('daily_chart')}</h3><span class="ed-sec-num">03 / CURVES</span></div>
+  <div class="ed-charts reveal">
+    <div class=card><h4>${t('yt_gain')}</h4>${chart([series('views')])}</div>
+    <div class=card><h4>${t('sc_gain')}</h4>${chart([series('plays')])}</div>
+  </div>
+  <div class="ed-sec-head reveal"><h3>${t('latest_ms')}</h3><span class="ed-sec-num">04 / CHAPTERS</span></div>
+  <div class="reveal">${(ms || []).map(m => `<p class=msrow><span><b>${esc(m.label)}</b> ${m.tracked_items ? '— ' + esc(m.tracked_items.title) : ''}</span> <span class=mut>${new Date(m.reached_at).toLocaleDateString(numLocale())}</span></p>`).join('') || `<p class=mut>${t('no_ms')}</p>`}</div>`;
+
   document.querySelectorAll('.hot-tab').forEach(b => b.onclick = () => { document.querySelectorAll('.hot-tab').forEach(x => x.classList.toggle('s', x !== b)); $('#hot').innerHTML = hotHtml(b.dataset.p); runCounts($('#hot')) });
 }
+
 async function list(p) {
   const { data: its, error } = await sb.from('tracked_items').select('*').eq('platform', p).eq('is_active', true).is('archived_at', null).order('title'); if (error) throw error;
   const ids = its.map(i => i.id), rows = ids.length ? await all(() => sb.from('item_daily_change').select('*').in('tracked_item_id', ids).order('snapshot_date')) : [];
   const last = {}; rows.forEach(r => { if (!last[r.tracked_item_id] || r.snapshot_date >= last[r.tracked_item_id].snapshot_date) last[r.tracked_item_id] = r });
   const row = a => [...a].sort((x, y) => (last[y.id]?.metric_value || 0) - (last[x.id]?.metric_value || 0)).map(i => itemRow(i, last[i.id])).join('');
-  if (p === 'soundcloud') { app.innerHTML = `<h2>SoundCloud <span class=mut>· ${t('songs', its.length)}</span></h2>` + (row(its) || `<p class=mut>${t('no_songs')}</p>`); return }
+  if (p === 'soundcloud') { app.innerHTML = `<h2><span>SoundCloud</span><span class=mut>${t('songs', its.length)}</span></h2>` + (row(its) || `<p class=mut>${t('no_songs')}</p>`); return }
   const { data: cats, error: ce } = await sb.from('youtube_categories').select('*').eq('is_active', true).order('sort_order', { ascending: true }); if (ce) throw ce;
   const { data: eras, error: ee } = await sb.from('eras').select('*').order('sort_order', { ascending: false }); if (ee) throw ee;
   const categories = cats || []; const groups = categories.map(c => {
     const g = its.filter(i => i.category_id === c.id || (!i.category_id && ((c.slug === 'fancam' && i.category === 'fancam') || (c.slug === 'promo' && i.category !== 'fancam'))));
     const direct = g.filter(i => !c.has_eras || !i.era_id), eraGroups = (c.has_eras ? (eras || []).map(e => ({ era: e, items: g.filter(i => i.era_id === e.id) })).filter(x => x.items.length) : []);
     const body = (direct.length ? `<div class="yt-group-items">${row(direct)}</div>` : '') + eraGroups.map(x => `<details class="yt-era" open><summary>${esc(x.era.name)} <span class=mut>· ${t('videos', x.items.length)}</span></summary>${row(x.items)}</details>`).join('');
-    return `<details class="yt-category" open><summary><span><b>${esc(c.name)}</b><span class=mut> · ${t('videos', g.length)}</span></span></summary><div class=yt-category-body>${body || `<p class=mut>${t('no_cat_video')}</p>`}</div></details>`;
+    return `<details class="yt-category reveal" open><summary><span>${esc(c.name)} <span class=mut>· ${t('videos', g.length)}</span></span></summary><div class=yt-category-body>${body || `<p class=mut>${t('no_cat_video')}</p>`}</div></details>`;
   }).join('');
-  app.innerHTML = `<h2>YouTube</h2>${groups || `<p class=mut>${t('no_cat')}</p>`}`;
+  app.innerHTML = `<h2><span>YouTube</span><span class=mut>VISUAL ARCHIVE</span></h2>${groups || `<p class=mut>${t('no_cat')}</p>`}`;
 }
+
 async function detail(id) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id))) { app.innerHTML = `<p>${t('not_found')} <a href="#/">${t('go_home')}</a></p>`; return }
   const { data: it, error } = await sb.from('tracked_items').select('*').eq('id', id).maybeSingle(); if (error) throw error;
@@ -92,7 +113,6 @@ async function detail(id) {
   const next = (ms || []).filter(m => m.threshold > cur)[0];
   const thr = [...new Map((ms || []).map(m => [m.threshold, m])).values()].sort((a, b) => a.threshold - b.threshold);
   const reachedThr = thr.filter(m => m.threshold <= cur).map(m => m.threshold);
-  // milestone crossed within 7 days (only if it was below the threshold before → no fake "congrats" when tracking just started)
   const okRows = rows.filter(x => x.collection_status !== 'suspicious_decrease');
   const fresh = thr.map(m => { const r = okRows.find(x => x.metric_value >= m.threshold); return r && okRows.some(x => x.snapshot_date < r.snapshot_date && x.metric_value < m.threshold) ? { m, d: r.snapshot_date } : null })
     .filter(c => c && Date.now() - Date.parse(c.d) <= 7 * 864e5).sort((a, b) => b.m.threshold - a.m.threshold)[0];
@@ -100,23 +120,22 @@ async function detail(id) {
   const chips = thr.length ? `<div class=chips>${thr.map(m => `<span class="chip${m.threshold <= cur ? ' on' : ''}">${m.threshold <= cur ? '●' : '○'} ${esc(m.label)}</span>`).join('')}</div>` : '';
   const ext = safeUrl(it.external_url);
   app.innerHTML = `<p><a href="#/${it.platform === 'youtube' ? 'youtube' : 'soundcloud'}">← ${PLAT(it.platform)}</a></p>
-  <div class="item head">${thumb(it)}<div><h2>${esc(it.title)}</h2><span class=mut>${esc(it.artist || '')}</span>${ext ? `<br><a href="${esc(ext)}" target=_blank rel="noopener noreferrer">${t('open_on', PLAT(it.platform))}</a>` : ''}</div></div>
+  <div class="item head reveal">${thumb(it)}<div><h2>${esc(it.title)}</h2><span class=mut>${esc(it.artist || '')}</span>${ext ? `<br><br><a href="${esc(ext)}" target=_blank rel="noopener noreferrer">${t('open_on', PLAT(it.platform))}</a>` : ''}</div></div>
   ${msb}
-  <div class=grid><div class=card><span class=mut>${t('current', unit(it.platform))}</span><div class=big>${cnt(last?.metric_value, { ms: reachedThr })}</div></div>
+  <div class="grid reveal"><div class=card><span class=mut>${t('current', unit(it.platform))}</span><div class=big>${cnt(last?.metric_value, { ms: reachedThr })}</div></div>
   <div class=card><span class=mut>${t('gain_prev')}</span><div class="big sm">${last ? delta(last) : '—'}</div></div>
   <div class=card><span class=mut>${t('last_valid')}</span><div class="big sm">${valid ? fmt(valid.metric_value) : '—'}</div><span class=mut>${esc(valid?.snapshot_date || '')}</span></div></div>
   ${last?.collection_status === 'suspicious_decrease' ? `<div class="notice err">${t('suspicious')}</div>` : ''}
-  <div class=card><b>${t('next_ms')}</b>${next ? `<p>${esc(next.label)}: ${fmt(next.threshold)} — ${t('to_go', fmt(next.threshold - cur))}</p><div class=bar><i style="width:${Math.min(100, cur / next.threshold * 100).toFixed(1)}%"></i></div>` : `<p class=mut>${t('no_next_ms')}</p>`}${chips}</div><br>
-  <div class=card><b>${t('history')}</b>${chart([{ name: it.title, pts: rows.map(r => [r.snapshot_date, r.metric_value]) }])}</div><br>
+  <div class="card reveal"><h4>${t('next_ms')}</h4>${next ? `<p>${esc(next.label)}: ${fmt(next.threshold)} — ${t('to_go', fmt(next.threshold - cur))}</p><div class=bar><i style="width:${Math.min(100, cur / next.threshold * 100).toFixed(1)}%"></i></div>` : `<p class=mut>${t('no_next_ms')}</p>`}${chips}</div><br>
+  <div class="card reveal"><h4>${t('history')}</h4>${chart([{ name: it.title, pts: rows.map(r => [r.snapshot_date, r.metric_value]) }])}</div><br>
   <button class=s id=ex type=button>${t('export_csv')}</button>`;
   $('#ex').onclick = () => dl(`${it.platform}-${String(it.external_id).replace(/[^\w-]/g, '')}.csv`, 'snapshot_date,metric_value,delta,source,status\n' + rows.map(r => [r.snapshot_date, r.metric_value, r.delta ?? '', r.source, r.collection_status].map(csvCell).join(',')).join('\n'));
 }
 
-// ================= ADMIN (English source text; Korean via A()) =================
+// ================= ADMIN =================
 let session = null, isAdm = false;
 async function auth() { const { data } = await sb.auth.getSession(); session = data.session; isAdm = false; if (session) { const { data: a } = await sb.from('admin_users').select('user_id').eq('user_id', session.user.id).maybeSingle(); isAdm = !!a } }
 async function adminPage(section = 'dashboard', sub = '') {
-  // Backward-compatible routes from older versions
   if (section === 'items') section = 'dashboard';
   if (section === 'snap') { section = 'system'; sub = 'snapshots' }
   if (section === 'csv') { section = 'system'; sub = 'csv' }
@@ -313,13 +332,30 @@ async function adminPage(section = 'dashboard', sub = '') {
 }
 async function applySettings() { const { data } = await sb.from('site_settings').select('*').eq('key', 'site_title').maybeSingle(); const old = /^SANGWON Streaming Archive$/i; if (data?.value && !old.test(data.value.trim())) setSiteTitle(data.value) }
 let partyDone = false;
+
+function initReveal() {
+  const els = [...app.querySelectorAll('.reveal')];
+  if (!els.length) return;
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    els.forEach(el => el.classList.add('in'));
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+  els.forEach(el => io.observe(el));
+}
+
 function afterRender() {
+  initReveal();
   runCounts(app);
   const b = $('#msb');
   if (b) { const go = () => celebrate(), k = 'sw-ms-' + b.dataset.key; b.onclick = go;
     let seen = null; try { seen = localStorage.getItem(k) } catch {}
     if (!seen) { setTimeout(go, 700); try { localStorage.setItem(k, '1') } catch {} } }
-  if (!partyDone && /[?&]party=1/.test(location.search)) { partyDone = true; setTimeout(celebrate, 800) }   // quick test: open ?party=1
+  if (!partyDone && /[?&]party=1/.test(location.search)) { partyDone = true; setTimeout(celebrate, 800) }
 }
 const NAV = [['', 'nav_home', 'home'], ['soundcloud', 'nav_sc', 'cloud'], ['youtube', 'nav_yt', 'video']];
 async function route() {
@@ -333,7 +369,6 @@ async function route() {
 }
 let prevA = null;
 
-/* ---- Admin sign-in protection: temporary lock after repeated failures + automatic sign-out when idle ---- */
 const LK = 'sw-lg';
 const loginState = () => { try { return JSON.parse(localStorage.getItem(LK)) || { n: 0, until: 0, lv: 0 } } catch { return { n: 0, until: 0, lv: 0 } } };
 const loginLock = () => Math.max(0, Math.ceil((loginState().until - Date.now()) / 1000));

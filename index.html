@@ -2,19 +2,22 @@
 <html lang="en" data-theme="cinema"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>stream for Sangwonn</title>
-<meta name="theme-color" content="#1c060b">
+<meta name="theme-color" content="#1C1B1B">
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Retro / vintage: Playfair Display (display) · Lora (body) · Special Elite (typewriter labels) · Noto Serif KR (Hangul) -->
-<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;900&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500;1,700;1,900&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
 </head><body>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<!-- Ticket-stub strip: label on the left, controls (theme · language · music) on the right -->
+<!-- Archival Masthead Bar -->
 <div class="tape">
-  <span class="tape-l" data-i18n="tape"></span>
+  <div class="tape-meta">
+    <span class="tape-l" data-i18n="tape"></span>
+    <span class="tape-sep">/</span>
+    <span class="tape-issue">VOL. I · 35MM</span>
+  </div>
   <div class="ctl" role="group" aria-label="Settings">
     <button type="button" id="btnTheme" class="cb"></button>
     <button type="button" id="btnLang" class="cb"></button>
@@ -23,22 +26,46 @@
   </div>
 </div>
 
+<!-- Asymmetric Editorial Cover Header -->
 <header class="top">
-  <div class="seal" aria-hidden="true"><span>S</span></div>
-  <h1 id="ttl">stream for Sangwonn</h1>
-  <p class="logo-sub" data-i18n="sub"></p>
-  <div class="orn" aria-hidden="true"><i></i><b></b><i></i></div>
+  <div class="masthead-grid">
+    <div class="masthead-main">
+      <div class="masthead-kicker">
+        <span class="seal" aria-hidden="true"><span>S</span></span>
+        <span class="logo-sub" data-i18n="sub"></span>
+      </div>
+      <h1 id="ttl">Stream for Sangwon</h1>
+    </div>
+    <aside class="masthead-note" aria-label="Editorial Note">
+      <p class="epigraph" data-i18n="epigraph"></p>
+      <span class="epigraph-ref">ARCHIVE INDEX — LEE SANGWON</span>
+    </aside>
+  </div>
+  <div class="orn" aria-hidden="true"><i></i><b>FIG. 00</b><i></i></div>
 </header>
+
 <nav id="nav" aria-label="Navigation"></nav>
 
 <main id="app"><p class="loading">…</p></main>
 
 <footer class="foot">
-  <p id="footTxt"></p>
-  <p class="contact"><span data-i18n="contact"></span>
-    <a class="xlink" href="https://x.com/testtest" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> @chocopinkwonie</a></p>
+  <div class="foot-inner">
+    <div class="foot-left">
+      <span class="foot-mark">S / ARCHIVE</span>
+      <p id="footTxt"></p>
+    </div>
+    <p class="contact">
+      <span data-i18n="contact"></span>
+      <a class="xlink" href="https://x.com/testtest" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        @chocopinkwonie
+      </a>
+    </p>
+  </div>
 </footer>
+
 <dialog id="dlg"><p id="dmsg"></p><form method="dialog" class="f"><button value="no" class="s" id="dno">Cancel</button><button value="yes" class="d" id="dyes">Confirm</button></form></dialog>
-<noscript><p style="padding:24px;font-family:serif;color:#f3e9d2">This site needs JavaScript. / 이 사이트는 JavaScript가 필요해요.</p></noscript>
+<noscript><p style="padding:24px;font-family:serif;color:#E9E1D5">This site needs JavaScript. / 이 사이트는 JavaScript가 필요해요.</p></noscript>
+<script src="[https://w.soundcloud.com/player/api.js](https://w.soundcloud.com/player/api.js)"></script>
 <script type="module" src="/src/main.js"></script>
 </body></html>
