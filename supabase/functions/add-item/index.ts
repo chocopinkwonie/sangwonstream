@@ -34,20 +34,20 @@ function parse(raw: string): { platform: "youtube"; id: string } | { platform: "
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (!(await isAdmin(req))) return J({ error: "Không có quyền" }, 401);
+  if (!(await isAdmin(req))) return J({ error: "Not authorized" }, 401);
   const { url, category, era_id } = await req.json().catch(() => ({}));
   const p = parse(String(url ?? ""));
-  if (!p) return J({ error: "Link không hợp lệ (chỉ hỗ trợ video YouTube và track SoundCloud)" }, 400);
+  if (!p) return J({ error: "Invalid link (only YouTube videos and SoundCloud tracks are supported)" }, 400);
 
   let row: Record<string, unknown>, count: number, metric: string;
   try {
     if (p.platform === "youtube") {
-      if (category !== "fancam" && category !== "promo") return J({ error: "Chọn loại video" }, 400);
-      if (category === "fancam" && !era_id) return J({ error: "Fancam cần chọn era" }, 400);
+      if (category !== "fancam" && category !== "promo") return J({ error: "Choose a video type" }, 400);
+      if (category === "fancam" && !era_id) return J({ error: "Fancam needs an era" }, 400);
       const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${p.id}&key=${Deno.env.get("YOUTUBE_API_KEY")}`);
-      if (!r.ok) return J({ error: `YouTube API lỗi ${r.status}` }, 502);
+      if (!r.ok) return J({ error: `YouTube API error ${r.status}` }, 502);
       const it = (await r.json()).items?.[0];
-      if (!it) return J({ error: "Không tìm thấy video (riêng tư hoặc đã xoá?)" }, 404);
+      if (!it) return J({ error: "Video not found (private or deleted?)" }, 404);
       const th = it.snippet.thumbnails;
       row = { platform: "youtube", title: it.snippet.title, artist: it.snippet.channelTitle, external_id: p.id,
         external_url: `https://www.youtube.com/watch?v=${p.id}`, artwork_url: (th.high ?? th.medium ?? th.default)?.url ?? null,
@@ -59,14 +59,14 @@ Deno.serve(async (req) => {
         external_url: t.permalink_url ?? p.url, artwork_url: t.artwork_url, category: null, era_id: null };
       count = t.playback_count; metric = "plays";
     }
-  } catch (e) { return J({ error: "Lỗi lấy dữ liệu: " + (e as Error).message }, 502); }
+  } catch (e) { return J({ error: "Could not fetch data: " + (e as Error).message }, 502); }
 
   const { data: item, error } = await sb.from("tracked_items").insert(row).select().single();
-  if (error) return J({ error: error.code === "23505" ? "Link này đã có trong danh sách (có thể đang ở mục Đã lưu trữ)" : error.message }, 409);
+  if (error) return J({ error: error.code === "23505" ? "This link is already in the list (it may be archived)" : error.message }, 409);
   let warning: string | undefined;
   if (typeof count === "number" && count >= 0) {
     const { error: e2 } = await sb.rpc("record_snapshot", { p_item: item.id, p_metric: metric, p_value: count, p_source: "API" });
     if (e2) warning = e2.message;
-  } else warning = "Chưa lấy được số đếm; lần đồng bộ tự động sẽ bổ sung";
+  } else warning = "Could not read the counter yet; the next automatic sync will fill it in";
   return J({ item, count, warning });
 });

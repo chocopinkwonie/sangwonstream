@@ -1,60 +1,26 @@
-# SANGWON Streaming Archive — bản Vite + Netlify
+# stream for Sangwonn — v7 "Now Showing" (Vite + Netlify + Supabase)
 
-## Cấu trúc
-- `index.html`, `src/` — giao diện (Vite, JS thuần, giữ nguyên logic cũ)
-- `public/decor/01.png … 05.png` — ảnh trang trí (bạn tự bỏ vào)
-- `netlify/functions/sb.mjs` — proxy giấu URL + key Supabase
-- `supabase/`, `.github/` — backend cũ, giữ nguyên (xem `README_BACKEND.md`)
+Giao diện mới: **vé xem phim cổ điển** — nền đỏ rượu vang + giấy kem, chữ retro (Playfair Display, Lora, Special Elite; Noto Serif KR cho tiếng Hàn).
+Ưu tiên **điện thoại** (thanh tab dưới đáy, nút ≥44px, không tràn ngang, tôn trọng tai thỏ / safe-area).
 
-## Về chuyện "giấu mật khẩu"
-Trước đây `index.html` chứa sẵn URL Supabase và publishable key. Bản này **không còn** chuỗi nào như vậy
-trong mã nguồn hay bundle: trình duyệt chỉ gọi `/api/sb/...`, Netlify Function gắn key từ biến môi trường.
+- **Ngôn ngữ trang web: chỉ English và 한국어** (nút `한 / EN` ở góc phải trên). Không còn tiếng Việt trong giao diện, trang admin, thông báo lỗi của Edge Function.
+  Lần đầu vào: máy để tiếng Hàn → tiếng Hàn, còn lại → tiếng Anh. `?lang=ko` / `?lang=en` đặt sẵn.
+- **2 concept** (nút ◐): `cinema` (đỏ rượu, mặc định) và `paper` (kem). `?theme=paper`. Concept Giáng sinh và ảnh `public/decor` đã bỏ.
+- Nhạc hộp WebAudio tự tổng hợp (waltz cho cinema, nhạc vui cho paper). Trình duyệt chặn tự phát nên bấm nút ▶ lần đầu.
+- Nhúng iframe: `?embed=1` như cũ (xem phần cuối). Thử pháo giấy: `?party=1`.
 
-Lưu ý trung thực: người dùng vẫn thấy được các request đi qua `/api/sb` trong tab Network. Thứ bảo vệ dữ liệu thật sự là
-**RLS + đăng nhập admin + tắt đăng ký** trên Supabase (đã có trong migration). Tuyệt đối không đưa `service_role key` vào Netlify env dành cho frontend.
-Trang quản trị không còn nút trên menu; vào bằng đường dẫn `https://<site>.netlify.app/#/admin`.
-
-## Deploy lên Netlify
-1. Đẩy thư mục này lên GitHub (file `.env*` đã được ignore).
-2. Netlify → Add new site → Import from Git. Netlify tự nhận `netlify.toml` (build `npm run build`, publish `dist`).
-3. Site configuration → Environment variables, thêm:
-   - `SUPABASE_URL` = `https://<ref>.supabase.co`
-   - `SUPABASE_ANON_KEY` = publishable key của bạn
-4. Deploy. Nên **đổi (rotate) publishable key** trong Supabase vì bản cũ đã nằm trong file index.html công khai.
-
-## Chạy thử trên máy
+## Chạy / deploy
 ```
 npm install
-cp .env.example .env.local   # điền 2 giá trị thật
+cp .env.example .env.local   # điền SUPABASE_URL + SUPABASE_ANON_KEY thật (file này không bao giờ được commit)
 npm run dev
+npm run check                # kiểm tra đủ bản dịch Hàn + không còn tiếng Việt + không lộ khoá trong mã nguồn
 ```
+Netlify: Import from Git → thêm đúng 2 biến `SUPABASE_URL`, `SUPABASE_ANON_KEY` → Deploy.
+`npm run build` tự chạy `scripts/check-secrets.mjs`: **build sẽ FAIL nếu bản publish chứa URL/khoá Supabase, JWT, `service_role`, hoặc đúng giá trị biến môi trường của bạn.**
 
-## Ảnh trang trí
-Bỏ `01.png`–`05.png` vào `public/decor/` (PNG nền trong suốt là đẹp nhất). Thiếu ảnh nào thì vị trí đó tự ẩn.
-01 góc trái header, 02 góc phải header, 03/04 hai góc dưới (chỉ hiện màn hình ≥1400px), 05 cuối trang.
+## Thêm / sửa chữ
+- Chữ công khai: `src/ui.js` (`DICT.en`, `DICT.ko`).
+- Chữ trang admin: viết tiếng Anh trong `src/main.js` dưới dạng `A('English text')`, bản Hàn ở `src/admin-ko.js`. `npm run check` báo nếu thiếu.
 
-## v3 — giao diện "stream for Sangwonn"
-- `src/ui.js`: toàn bộ phần giao diện mới (ngôn ngữ VI/EN, concept thường/Giáng sinh, nhạc, hiệu ứng).
-- 3 nút ở góc phải trên: 🎄/🌼 đổi concept · VI/EN đổi ngôn ngữ · 🎵/🔇 bật/tắt nhạc. Lựa chọn được nhớ trong trình duyệt
-  (lần đầu: tháng 12 tự vào concept Giáng sinh, ngôn ngữ theo trình duyệt).
-- Nhạc là nhạc hộp tự tổng hợp bằng WebAudio (không cần file mp3, không dính bản quyền). Trình duyệt chặn tự phát nên cần bấm nút lần đầu.
-  Muốn dùng file nhạc riêng: bỏ vào `public/music/` rồi thay `music` trong `ui.js` bằng thẻ `<audio>`.
-- Ảnh theo mùa: `public/decor/xmas-01.png`… (xem `public/decor/README.txt`).
-- Tên web mặc định là "stream for Sangwonn"; nếu Admin → Cài đặt có đặt tên khác thì tên đó được ưu tiên
-  (riêng giá trị cũ "SANGWON Streaming Archive" bị bỏ qua).
-- Trang Admin vẫn giữ tiếng Việt như cũ.
-- Admin song ngữ: `src/admin-i18n.js` là từ điển Việt→Anh; khi bấm EN, trang admin (kể cả alert/confirm) tự dịch. Thêm tính năng admin mới có chữ Việt thì thêm cặp cụm từ vào `PAIRS`.
-- Chân trang có liên hệ X: @chocopinkwonie (sửa trong `index.html`).
-
-## v3.2 — streaming là một mục của web lớn
-- **Nhúng bằng iframe** (khuyên dùng, cô lập CSS/route với web lớn): `<iframe src="https://<site-streaming>.netlify.app/?embed=1&theme=xmas&lang=vi">`
-  - `?embed=1` ẩn phần "vỏ" (dải chữ dọc, 3 nút góc, đèn, emoji, chân trang) để web lớn tự đặt.
-  - `?theme=normal|xmas`, `?lang=vi|en` đặt sẵn concept/ngôn ngữ (không ghi đè lựa chọn đã lưu của người dùng).
-  - Host điều khiển lúc chạy: `iframe.contentWindow.postMessage({type:'sangwon:set', theme:'xmas', lang:'en', music:true}, '*')`.
-  - iframe tự báo chiều cao: lắng nghe `message` có `type:'sangwon:height'` rồi gán `iframe.style.height = e.data.height + 'px'`.
-  - **Phải sửa `netlify.toml`**: hiện có `X-Frame-Options = "DENY"` nên chặn mọi iframe. Đổi thành
-    `Content-Security-Policy = "frame-ancestors 'self' https://<web-lớn-của-bạn>"` (và xoá dòng X-Frame-Options).
-- Cách khác: gắn vào đường dẫn con của web lớn (Netlify rewrite/proxy `/streaming/*`). Khi đó route `#/…` có thể đụng router của web lớn → iframe an toàn hơn.
-- Thử nhanh hiệu ứng ăn mừng: mở `https://<site>/?party=1`.
-- Số chạy, nháy sáng cột mốc: `src/counters.js`. Bảng "Hôm nay tăng mạnh nhất" và banner Congrats: trong `overview()`/`detail()` của `src/main.js`.
-- Quyền admin: `supabase/migrations/005_add_admin.sql` (tạo user trong Dashboard, sửa email trong file, rồi chạy). Xem thêm `SECURITY.md`.
+Xem `SECURITY.md` cho phần bảo mật (đọc kỹ mục "Làm ngay").

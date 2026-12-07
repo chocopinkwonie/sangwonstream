@@ -33,7 +33,7 @@ async function youtubeViews(id: string): Promise<number> {
   const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${encodeURIComponent(id)}&key=${YT_KEY}`);
   if (!r.ok) throw new Error(`YouTube HTTP ${r.status}`);
   const v = (await r.json()).items?.[0]?.statistics?.viewCount;
-  if (v === undefined) throw new Error("YouTube: không có dữ liệu (video riêng tư/đã xoá?)");
+  if (v === undefined) throw new Error("YouTube: no data (private or deleted video?)");
   return Number(v);
 }
 
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
 
   const { data: items, error } = await sb.from("tracked_items").select("*").eq("is_active", true).is("archived_at", null);
   if (error) {
-    await sb.from("sync_logs").insert({ run_id: runId, kind: "run", status: "failed", message: "Không đọc được danh sách item", finished_at: new Date().toISOString() });
+    await sb.from("sync_logs").insert({ run_id: runId, kind: "run", status: "failed", message: "Could not read the item list", finished_at: new Date().toISOString() });
     return new Response("DB error", { status: 500, headers: CORS });
   }
   let todo = items ?? [];

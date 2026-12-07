@@ -13,7 +13,7 @@ let discovering: Promise<string> | null = null;
 async function discoverClientId(): Promise<string> {
   const html = await (await fetch("https://soundcloud.com/", { headers: { "User-Agent": UA } })).text();
   const scripts = [...html.matchAll(/<script[^>]+src="(https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
-  if (!scripts.length) throw new Error("SoundCloud: không tìm thấy file JS của trang (trang đổi cấu trúc hoặc bị chặn)");
+  if (!scripts.length) throw new Error("SoundCloud: page scripts not found (layout changed or blocked)");
   // client_id thường nằm ở các bundle cuối
   for (const src of scripts.reverse()) {
     try {
@@ -22,7 +22,7 @@ async function discoverClientId(): Promise<string> {
       if (m) return m[1];
     } catch { /* thử file tiếp theo */ }
   }
-  throw new Error("SoundCloud: không tìm thấy client_id trong JS của trang");
+  throw new Error("SoundCloud: client_id not found in page scripts");
 }
 
 export async function getClientId(forceRefresh = false): Promise<string> {
@@ -52,9 +52,9 @@ export type ScTrack = {
 };
 
 function toTrack(t: Record<string, any>): ScTrack {
-  if (t?.kind !== "track") throw new Error("Link này không phải một track (playlist/profile chưa hỗ trợ)");
+  if (t?.kind !== "track") throw new Error("This link is not a track (playlists/profiles are not supported)");
   const c = t.playback_count;
-  if (typeof c !== "number" || c < 0) throw new Error("SoundCloud: playback_count không hợp lệ (track riêng tư hoặc bị ẩn số đếm?)");
+  if (typeof c !== "number" || c < 0) throw new Error("SoundCloud: invalid playback_count (private track or hidden counter?)");
   return {
     id: t.id, title: t.title, artist: t.user?.username ?? null, permalink_url: t.permalink_url,
     artwork_url: (t.artwork_url ?? t.user?.avatar_url ?? null) ? String(t.artwork_url ?? t.user?.avatar_url).replace("-large", "-t500x500") : null,
@@ -65,7 +65,7 @@ function toTrack(t: Record<string, any>): ScTrack {
 /** Số lượt phát hiện tại theo ID số của track (dùng cho đồng bộ hằng ngày). */
 export async function soundcloudPlays(id: string): Promise<number> {
   const r = await scGet(`/tracks/${encodeURIComponent(id)}`);
-  if (r.status === 404) throw new Error("SoundCloud: track không tồn tại hoặc đã xoá/riêng tư");
+  if (r.status === 404) throw new Error("SoundCloud: track does not exist or is deleted/private");
   if (!r.ok) throw new Error(`SoundCloud HTTP ${r.status}`);
   return toTrack(await r.json()).playback_count;
 }
@@ -73,7 +73,7 @@ export async function soundcloudPlays(id: string): Promise<number> {
 /** Đổi link soundcloud.com/nghe-si/ten-bai thành thông tin track (dùng khi admin dán link). */
 export async function soundcloudResolve(url: string): Promise<ScTrack> {
   const r = await scGet("/resolve", { url });
-  if (r.status === 404) throw new Error("Không tìm thấy trên SoundCloud (404)");
+  if (r.status === 404) throw new Error("Not found on SoundCloud (404)");
   if (!r.ok) throw new Error(`SoundCloud HTTP ${r.status}`);
   return toTrack(await r.json());
 }

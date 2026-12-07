@@ -1,4 +1,4 @@
-// Số chạy từ 0 lên giá trị thật khi cuộn tới; nháy sáng + bắn tia khi vượt qua cột mốc (data-ms="1000,1000000")
+// Numbers count up from 0 when scrolled into view; flash + sparkle when a milestone is crossed (data-ms="1000,1000000")
 import { numLocale, burstAt } from './ui.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const ease = x => 1 - Math.pow(1 - x, 4);
@@ -27,7 +27,7 @@ function animate(el) {
 }
 export function runCounts(root = document) {
   const els = [...root.querySelectorAll('.cnt[data-n]')];
-  if (!els.length || reduce.matches || !('IntersectionObserver' in window)) return; // giữ nguyên số đã định dạng sẵn
+  if (!els.length || reduce.matches || !('IntersectionObserver' in window)) return; // keep the pre-formatted number
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); animate(e.target); } }), { threshold: .25 });
   els.forEach(el => { show(el, 0); io.observe(el); });
 }
