@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi" data-theme="normal"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>stream for Sangwonn</title>
+<meta name="theme-color" content="#090909">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head><body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<div class="season" id="season" aria-hidden="true"></div>
+<div class="spine" aria-hidden="true" data-i18n="spine"></div>
+
+<!-- Nút điều khiển ở góc: concept · ngôn ngữ · nhạc -->
+<div class="ctl" role="group" aria-label="Settings">
+  <button type="button" id="btnTheme" class="cb"><span class="ic">◐</span></button>
+  <button type="button" id="btnLang" class="cb"><span class="ic">VI</span></button>
+  <button type="button" id="btnMusic" class="cb" aria-pressed="false"><span class="ic">▶</span></button>
+  <span id="musicHint" class="hint" role="status"></span>
+</div>
+
+<div class="decor" aria-hidden="true">
+  <img class="deco d1" src="/decor/01.png" alt="">
+  <img class="deco d2" src="/decor/02.png" alt="">
+  <img class="deco d3" src="/decor/03.png" alt="">
+  <img class="deco d4" src="/decor/04.png" alt="">
+</div>
+<header class="top">
+  <div class="logo"><h1 id="ttl">stream for Sangwonn</h1><span class="logo-sub" aria-hidden="true">STREAMING ARCHIVE / 01</span></div>
+  <nav id="nav" aria-label="Navigation"></nav>
+</header>
+<main id="app">…</main>
+<footer class="foot">
+  <img class="deco d5" src="/decor/05.png" alt="">
+  <p id="footTxt"></p>
+  <p class="contact"><span data-i18n="contact"></span>
+    <a class="xlink" href="https://x.com/chocopinkwonie" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> @chocopinkwonie</a></p>
+</footer>
+<dialog id="dlg"><p id="dmsg"></p><form method="dialog" class="f"><button value="no" class="s" id="dno">Huỷ</button><button value="yes" class="d" id="dyes">Xác nhận</button></form></dialog>
+<script type="module" src="/src/main.js"></script>
+</body></html>
